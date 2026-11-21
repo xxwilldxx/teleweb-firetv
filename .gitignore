@@ -1,0 +1,12 @@
+# Dépôt GitHub limité aux 3 applis Fire TV : tout le reste de Maison-Connectee est ignoré
+/*
+!/.gitignore
+!/README.md
+!/FirestickWebView/
+!/FirestickWebView2/
+!/FirestickWebView3/
+
+# Sécurité : jamais de clé de signature ni d'APK compilé dans le dépôt
+*.jks
+*.apk
+build/
