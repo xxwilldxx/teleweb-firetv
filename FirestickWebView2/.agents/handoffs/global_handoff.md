@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-15
+updated: 2026-11-21
 ---
 
 # TéléWeb — appli Firestick dédiée à un site de streaming
@@ -24,6 +24,14 @@ de Silk / du navigateur VIDAA de la télé Hisense.
 ## Relations clés
 - `ActivitePrincipale.java` injecte `assets/tv.js` à chaque fin de chargement de page.
 - Site par défaut : `URL_PAR_DEFAUT` dans `ActivitePrincipale.java` ; il se change aussi par intent (`am start -d <url>`), mémorisé en SharedPreferences.
+
+## Publication (2026-11-21)
+- Dépôt public https://github.com/xxwilldxx/teleweb-firetv : racine git = `Maison-Connectee/`, `.gitignore` en liste blanche
+  (seuls les 3 dossiers FirestickWebView*, `page-tv/` et le README partent). Clé `.jks` et APK jamais suivis.
+- APK diffusés en Release GitHub (`ODRAB.apk`, `CineRegal.apk`, `Anime-Sama.apk`, lien `releases/latest/download/<nom>.apk`) ;
+  page Downloader `bensaoula-walid.fr/tv` (source `../page-tv/`, envoi FTPS).
+- Nouvelle version : `./build.sh`, renommer l'APK, `gh release create vX.Y ...`. Toujours la même clé de signature,
+  sinon les amis ne peuvent pas mettre à jour.
 
 ## Pointeurs
 - Stack, build, appareils, débogage : `architecture_handoff.md`.

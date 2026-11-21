@@ -5,6 +5,7 @@
 !/FirestickWebView/
 !/FirestickWebView2/
 !/FirestickWebView3/
+!/page-tv/
 
 # Sécurité : jamais de clé de signature ni d'APK compilé dans le dépôt
 *.jks
