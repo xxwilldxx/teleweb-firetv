@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-21
+updated: 2026-11-27
 ---
 
 # TéléWeb — appli Firestick dédiée à un site de streaming
@@ -20,9 +20,12 @@ de Silk / du navigateur VIDAA de la télé Hisense.
 - **Couche télécommande** (`assets/tv.js`) — cadre de focus, navigation spatiale, OK = clic,
   lecteur en iframe piloté via un pont Java (`TeleWebPont`). Détails : `architecture_handoff.md`.
 - **Vidéo Fire TV** — correctifs image noire / plein écran : skill `.agents/skills/webview-video-firetv/`.
+- **Correctifs du site** (`assets/site.js`) — styles, carrousel, et arrêt de la boucle `movies.codes/fr/server.js`
+  (2026-11-27). **Lecteur vidzy** (`assets/lecteur-vidzy.js`) — referme le message d'erreur si le film continue.
 
 ## Relations clés
-- `ActivitePrincipale.java` injecte `assets/tv.js` à chaque fin de chargement de page.
+- `ActivitePrincipale.java` injecte `assets/tv.js` + `site.js` à chaque fin de chargement de page,
+  et `lecteur-vidzy.js` dans l'iframe vidzy (`shouldInterceptRequest`).
 - Site par défaut : `URL_PAR_DEFAUT` dans `ActivitePrincipale.java` ; il se change aussi par intent (`am start -d <url>`), mémorisé en SharedPreferences.
 
 ## Publication (2026-11-21)

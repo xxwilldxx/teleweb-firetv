@@ -32,8 +32,16 @@ import android.webkit.WebViewClient;
 import android.webkit.WebBackForwardList;
 import android.widget.FrameLayout;
 
+import android.webkit.WebResourceResponse;
+
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -67,6 +75,9 @@ public class ActivitePrincipale extends Activity {
     private View vuePleinEcran;
     private WebChromeClient.CustomViewCallback rappelPleinEcran;
     private String scriptTele;
+    // assets/lecteur-vidzy.js : ajouté à la page du lecteur vidzy (iframe d'un autre domaine) par intercepterLecteur
+    private String scriptLecteur;
+    private String agentUtilisateur;
 
     // Vrai quand le focus est passé dans un lecteur en iframe (autre domaine, inaccessible au JS)
     private boolean dansLecteur = false;
@@ -379,6 +390,7 @@ public class ActivitePrincipale extends Activity {
         // Couche télécommande générique, puis ajustements propres au site
         String site = lireAsset("site.js");
         scriptTele = lireAsset("tv.js") + (site != null ? "\n" + site : "");
+        scriptLecteur = lireAsset("lecteur-vidzy.js");
         configurerVueWeb();
 
         if (etat != null) {
@@ -406,6 +418,7 @@ public class ActivitePrincipale extends Activity {
         reglages.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                 + "(KHTML, like Gecko) " + (chrome.find() ? chrome.group() : "Chrome/138.0.0.0")
                 + " Safari/537.36");
+        agentUtilisateur = reglages.getUserAgentString();
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -443,6 +456,11 @@ public class ActivitePrincipale extends Activity {
             public void onPageFinished(WebView vue, String url) {
                 imposerLargeur();
                 injecterScriptTele();
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView vue, WebResourceRequest requete) {
+                return intercepterLecteur(requete);   // appelé hors du fil principal
             }
         });
 
@@ -647,6 +665,78 @@ public class ActivitePrincipale extends Activity {
     protected void onDestroy() {
         vueWeb.destroy();
         super.onDestroy();
+    }
+
+    /**
+     * Page du lecteur vidzy (vidzy.cc/embed-*.html, iframe dans iframe, d'un autre domaine : evaluateJavascript
+     * ne l'atteint pas). L'appli la télécharge elle-même et y ajoute assets/lecteur-vidzy.js en tête, qui
+     * referme le message d'erreur de video.js quand le film continue malgré tout.
+     * Au moindre écart (autre statut, autre type, erreur réseau) : null, la WebView charge la page normalement.
+     */
+    private WebResourceResponse intercepterLecteur(WebResourceRequest requete) {
+        Uri adresse = requete.getUrl();
+        String chemin = adresse.getPath();
+        if (requete.isForMainFrame() || !"vidzy".equals(etiquette(adresse.getHost()))) return null;
+        String url = adresse.toString();
+        if (scriptLecteur == null || !"GET".equals(requete.getMethod()) || chemin == null || !chemin.startsWith("/embed-")) {
+            // Diagnostic : pages vidzy qui ne sont pas le lecteur attendu (autre adresse du lecteur ?)
+            String accepte = requete.getRequestHeaders().get("Accept");
+            if (accepte != null && accepte.contains("text/html")) Log.i(JOURNAL, "lecteur vidzy : page ignorée (" + url + ")");
+            return null;
+        }
+        HttpURLConnection connexion = null;
+        try {
+            connexion = (HttpURLConnection) new URL(url).openConnection();
+            connexion.setConnectTimeout(10000);
+            connexion.setReadTimeout(15000);
+            for (Map.Entry<String, String> entete : requete.getRequestHeaders().entrySet()) {
+                String nom = entete.getKey();
+                // Compression gérée par HttpURLConnection ; cookies repris du CookieManager ci-dessous
+                if ("Accept-Encoding".equalsIgnoreCase(nom) || "Cookie".equalsIgnoreCase(nom)) continue;
+                connexion.setRequestProperty(nom, entete.getValue());
+            }
+            if (agentUtilisateur != null) connexion.setRequestProperty("User-Agent", agentUtilisateur);
+            CookieManager gestionnaire = CookieManager.getInstance();
+            String biscuits = gestionnaire.getCookie(url);
+            if (biscuits != null) connexion.setRequestProperty("Cookie", biscuits);
+
+            int statut = connexion.getResponseCode();
+            String type = connexion.getContentType();
+            if (statut != 200 || type == null || !type.toLowerCase().startsWith("text/html")) {
+                Log.w(JOURNAL, "lecteur vidzy : page laissée telle quelle (statut " + statut + ", " + type + ")");
+                return null;
+            }
+            for (Map.Entry<String, List<String>> entete : connexion.getHeaderFields().entrySet()) {
+                if (!"Set-Cookie".equalsIgnoreCase(entete.getKey())) continue;
+                for (String valeur : entete.getValue()) gestionnaire.setCookie(url, valeur);
+            }
+
+            Matcher m = Pattern.compile("charset=([\\w-]+)", Pattern.CASE_INSENSITIVE).matcher(type);
+            String encodage = m.find() ? m.group(1) : "UTF-8";
+            ByteArrayOutputStream corps = new ByteArrayOutputStream();
+            try (InputStream entree = connexion.getInputStream()) {
+                byte[] tampon = new byte[16384];
+                int lus;
+                while ((lus = entree.read(tampon)) != -1) corps.write(tampon, 0, lus);
+            }
+            String html = corps.toString(encodage);
+
+            // Script placé juste après <head …> (avant video.js), sinon tout au début
+            String balise = "<script>" + scriptLecteur + "</script>";
+            Matcher tete = Pattern.compile("<head[^>]*>", Pattern.CASE_INSENSITIVE).matcher(html);
+            html = tete.find() ? html.substring(0, tete.end()) + balise + html.substring(tete.end()) : balise + html;
+
+            Map<String, String> entetes = new HashMap<>();
+            entetes.put("Cache-Control", "no-store");
+            Log.i(JOURNAL, "lecteur vidzy : script ajouté (" + url + ")");
+            return new WebResourceResponse("text/html", encodage, 200, "OK", entetes,
+                    new ByteArrayInputStream(html.getBytes(encodage)));
+        } catch (Exception e) {
+            Log.w(JOURNAL, "lecteur vidzy : page laissée telle quelle (" + e + ")");
+            return null;
+        } finally {
+            if (connexion != null) connexion.disconnect();
+        }
     }
 
     private String lireAsset(String nom) {

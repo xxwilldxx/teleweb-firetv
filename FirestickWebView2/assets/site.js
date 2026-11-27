@@ -4,6 +4,33 @@
   if (window.__telewebSite) return;
   window.__telewebSite = true;
 
+  // ---- Script du site qui se recharge sans fin (constaté le 2026-11-27) ----
+  // movies.codes/fr/server.js ajoute à la page une balise <script> qui pointe… vers lui-même :
+  // chaque exécution en ajoute une autre. Sur le stick : ~178 000 balises en un film, processeur
+  // saturé (pause / avance avec 5 s de retard) puis appli fermée faute de mémoire.
+  // On refuse qu'un script s'ajoute lui-même (même adresse que le script en cours d'exécution)
+  // et on retire les copies déjà accumulées. Les autres scripts passent normalement.
+  (function () {
+    function copieDeLuiMeme(noeud) {
+      var courant = document.currentScript;
+      return noeud && noeud.tagName === 'SCRIPT' && noeud.src && courant && courant.src === noeud.src;
+    }
+    var ajouter = Node.prototype.appendChild;
+    var inserer = Node.prototype.insertBefore;
+    Node.prototype.appendChild = function (noeud) {
+      return copieDeLuiMeme(noeud) ? noeud : ajouter.call(this, noeud);
+    };
+    Node.prototype.insertBefore = function (noeud, repere) {
+      return copieDeLuiMeme(noeud) ? noeud : inserer.call(this, noeud, repere);
+    };
+    var vus = {};
+    var scripts = document.querySelectorAll('script[src]');
+    for (var i = 0; i < scripts.length; i++) {
+      var s = scripts[i];
+      if (vus[s.src]) s.remove(); else vus[s.src] = true;
+    }
+  })();
+
   // Styles : masquer, déplacer, agrandir… (sélecteurs à adapter au site)
   var CSS = [
     // Bandeau de pub fixé en bas de l'écran (cache le bouton « Regarder »)

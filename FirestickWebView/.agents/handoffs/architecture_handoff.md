@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-15
+updated: 2026-11-27
 ---
 
 # Architecture — TéléWeb
@@ -21,11 +21,12 @@ updated: 2026-11-15
   rectangle uni sarcelle #4C7B81, « ODRAB » blanc en Ubuntu Bold (2026-11-15).
 
 ## Appareils (réseau maison, vérifié le 2026-11-09)
-- Fire TV Stick Lite (AFTSS, « sheldon », MT8695) : 192.168.0.4, Fire OS 7.7.1.7 (Android 9),
+- Fire TV Stick Lite du salon (AFTSS, « sheldon », MT8695, série G071CQ1245261RRR) : IP variable (.4, .7, .14 au 2026-11-27), Fire OS 7.7.1.7 (Android 9),
   Amazon WebView 138, 1 Go de RAM (~170 Mo libres), 1080p. ADB réseau actif, clé PC autorisée
   (`~/.android/adbkey`).
-- Second Fire TV non identifié : 192.168.0.5 (n'a pas accepté la connexion ADB).
-- Télé Hisense sous VIDAA : 192.168.0.3 — pas d'ADB, aucun OS alternatif possible.
+- Second Fire TV Stick Lite (AFTSS, même Fire OS 7.7.1.7, série GT51CQ2060550UGB) : IP variable (.16 au 2026-11-27), ADB autorisé le 2026-11-22.
+- La box change les IP : retrouver les sticks par `ip neigh` (MAC Amazon, ex. ac:cc:fc) ou le port 5555 ouvert sur 192.168.0.0/24.
+- Télé Hisense sous VIDAA (IP variable) — pas d'ADB, aucun OS alternatif possible.
 
 ## Constats techniques
 - Widevine L1 disponible dans la WebView (`HW_SECURE_ALL` accepté), lecture chiffrée testée OK
@@ -34,7 +35,7 @@ updated: 2026-11-15
 
 ## Débogage
 ```
-adb connect 192.168.0.4:5555
+adb connect <ip du stick>:5555
 adb shell 'cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*"'
 adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>
 python outils/cdp.py '<expression JS>'   # nécessite websocket-client

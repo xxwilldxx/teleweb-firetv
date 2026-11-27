@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-15
+updated: 2026-11-27
 ---
 
 # Architecture — TéléWeb
@@ -17,16 +17,18 @@ updated: 2026-11-15
 - `src/fr/walid/teleweb/ActivitePrincipale.java` — WebView, permission DRM
   (`RESOURCE_PROTECTED_MEDIA_ID`), `onShowCustomView` pour le plein écran, Retour.
 - `assets/tv.js` — couche télécommande injectée.
+- `assets/lecteur-vidzy.js` — ajouté à la page du lecteur vidzy par `intercepterLecteur` (2026-11-23).
 - `outils/cdp.py` — exécute du JS dans la WebView via DevTools (débogage activé dans l'appli).
 - `outils/dessiner_logo.py <dossier> <texte> <fond> <texte-couleur>` : icône 192x192 et bannière 320x180,
   rectangle uni #141414, « CINEREGAL » ambre #F59E0B en Ubuntu Bold (2026-11-15).
 
 ## Appareils (réseau maison, vérifié le 2026-11-09)
-- Fire TV Stick Lite (AFTSS, « sheldon », MT8695) : 192.168.0.4, Fire OS 7.7.1.7 (Android 9),
+- Fire TV Stick Lite du salon (AFTSS, « sheldon », MT8695, série G071CQ1245261RRR) : IP variable (.4, .7, .14 au 2026-11-27), Fire OS 7.7.1.7 (Android 9),
   Amazon WebView 138, 1 Go de RAM (~170 Mo libres), 1080p. ADB réseau actif, clé PC autorisée
   (`~/.android/adbkey`).
-- Second Fire TV non identifié : 192.168.0.5 (n'a pas accepté la connexion ADB).
-- Télé Hisense sous VIDAA : 192.168.0.3 — pas d'ADB, aucun OS alternatif possible.
+- Second Fire TV Stick Lite (AFTSS, même Fire OS 7.7.1.7, série GT51CQ2060550UGB) : IP variable (.16 au 2026-11-27), ADB autorisé le 2026-11-22.
+- La box change les IP : retrouver les sticks par `ip neigh` (MAC Amazon, ex. ac:cc:fc) ou le port 5555 ouvert sur 192.168.0.0/24.
+- Télé Hisense sous VIDAA (IP variable) — pas d'ADB, aucun OS alternatif possible.
 
 ## Constats techniques
 - Widevine L1 disponible dans la WebView (`HW_SECURE_ALL` accepté), lecture chiffrée testée OK
@@ -35,7 +37,7 @@ updated: 2026-11-15
 
 ## Débogage
 ```
-adb connect 192.168.0.4:5555
+adb connect <ip du stick>:5555
 adb shell 'cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*"'
 adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>
 python outils/cdp.py '<expression JS>'   # nécessite websocket-client
@@ -97,6 +99,24 @@ mobile (type ArtPlayer). Le site n'a PAS été consulté (demande de l'utilisate
   qu'à l'aperçu PC) ; tv.js étire l'iframe en `position:fixed` 100vw×100vh
   (ancêtres neutralisés : transform, filter, contain, z-index, opacité). Re-demande ou Retour = sortie.
   Java : `pleinEcranMaison` (pont `pleinEcran`) → OK = appui au centre, ↑↓ au lecteur, Retour = sortie.
+- Lecteur vidzy mesuré le 2026-11-23 (aperçu PC) : cineregal → iframe `vidzy.org/movie/<id>/vf` → iframe `vidzy.cc/embed-*.html`,
+  video.js 8.20.0 + VHS réglages d'usine (GOAL 30 s → MAX 60 s, BACK 30 s). Morceaux HLS de 10 s ; mesuré ≈ 67 s d'avance
+  + 28 s derrière en mémoire. Taille : 1,2 Mo/morceau en 488p, 5,7 Mo/morceau vu sur la photo d'erreur (HD) ≈ 55 Mo en tampon.
+  Erreur régulière sur le stick : « video append of …b failed for segment #N » (VHS, ajout refusé hors quota) — cause probable : mémoire.
+- Correctif du message (2026-11-23) : le film continue malgré l'erreur, seul le message gêne. `shouldInterceptRequest` →
+  `intercepterLecteur` télécharge `vidzy.*/embed-*.html` (HttpURLConnection, en-têtes de la requête, UA de l'appli, cookies
+  du CookieManager, Set-Cookie recopiés) et insère `assets/lecteur-vidzy.js` après `<head>`. Le script : film qui avance
+  ≥ 1 s après l'erreur → `player.error(null)` (message refermé) ; temps figé ou pause → message gardé. Tout échec → null
+  (chargement normal). Testé sur PC (erreur simulée, 2 cas OK). Logcat `TeleWeb` : « lecteur vidzy : script ajouté »,
+  console « [TeleWeb] lecteur vidzy surveillé ». Diagnostic (2026-11-25) : « page ignorée » (page vidzy hors `/embed-`),
+  « page laissée telle quelle (statut …) ». 1er essai stick 2026-11-24 : aucun de ces journaux, cause non trouvée.
+  2026-11-25 : script ajouté à chaque épisode/film, lecteur surveillé (vu par CDP). Mais appli tuée 2 fois au 1er plan
+  (12:41, 12:59, série) : mémoire du stick à 95-96 %, le système ferme d'abord le reste puis CineRegal. Lien avec le script non établi.
+- Boucle du site (trouvée le 2026-11-27, cause des fermetures et des 5 s de retard) : `movies.codes/fr/server.js`
+  s'ajoute lui-même en `<script>` à chaque exécution → 178 000 à 252 000 balises par film, rendu à 200 % CPU, mémoire pleine.
+  L'observateur de mutations de `tv.js` (rendreFocusables toutes les 0,4 s) aggrave. Correctif en tête de `assets/site.js` :
+  appendChild/insertBefore refusent un script de même `src` que `document.currentScript`, copies existantes retirées.
+  Vérifié PC (1 copie, 6 lecteurs dans SHARED_STREAM_SERVERS) et en direct sur le stick par CDP (203 % → 3 % CPU).
 - Aperçu PC : `node outils/apercu.mjs lancer` (Chrome, profil `~/.cache/teleweb-apercu-chrome`, port 9223,
   émulation du stick : 960x540 x2 mobile + tactile, UA bureau pour toutes les frames, viewport remplacé
   comme l'appli, tv.js + site.js au `load`, pop-ups d'autres sites fermées, rechargement auto à chaque
