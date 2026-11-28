@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # Architecture — TéléWeb
@@ -123,3 +123,8 @@ mobile (type ArtPlayer). Le site n'a PAS été consulté (demande de l'utilisate
   modif de `assets/`). Puis `eval`, `eval-cadre <motif>` (iframe), `capture`, `clic x y` (appui tactile,
   coordonnées CSS ; n'atteint pas les iframes d'autres domaines), `fermer`. Le plein écran natif de
   Chrome PC ne reproduit PAS celui de la WebView.
+
+- Adresse du site (2026-11-28) : `URL_PAR_DEFAUT` = https://cineregal.biz/ (v1.2, demande de Walid, catalogue plus fourni ; `cineregale.biz` n'existe pas).
+  Site refait en Next.js (`/fiche/…`, `/lecture/…`), pas le même que cineregal.onl : `site.js`, `tv.js` et la correction de boucle
+  y sont NON TESTÉS ; lecteur non lancé dans l'aperçu PC (film récent et ancien). Clé SharedPreferences changée en `url_biz` pour ignorer
+  l'ancienne adresse mémorisée. Retour possible vers .onl : v1.1 (tag GitHub) ou remettre l'ancienne adresse.
