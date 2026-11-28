@@ -128,3 +128,5 @@ mobile (type ArtPlayer). Le site n'a PAS été consulté (demande de l'utilisate
   Site refait en Next.js (`/fiche/…`, `/lecture/…`), pas le même que cineregal.onl : `site.js`, `tv.js` et la correction de boucle
   y sont NON TESTÉS ; lecteur non lancé dans l'aperçu PC (film récent et ancien). Clé SharedPreferences changée en `url_biz` pour ignorer
   l'ancienne adresse mémorisée. Retour possible vers .onl : v1.1 (tag GitHub) ou remettre l'ancienne adresse.
+- 2026-11-28, même soir : v1.2 (.biz) « éclatée » sur la Google TV de Walid (rien ne marchait) → v1.3 remet cineregal.onl,
+  clé `url_onl` pour ignorer l'adresse .biz mémorisée. Adapter .biz plus tard (tester d'abord sur le stick).

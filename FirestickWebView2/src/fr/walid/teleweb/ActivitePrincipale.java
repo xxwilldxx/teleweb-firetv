@@ -52,8 +52,8 @@ import java.util.regex.Pattern;
 public class ActivitePrincipale extends Activity {
 
     // Site chargé tant qu'aucune adresse n'a été envoyée par intent
-    private static final String URL_PAR_DEFAUT = "https://cineregal.biz/";
-    private static final String CLE_URL = "url_biz";   // nouvelle clé : l'ancienne adresse (cineregal.onl) mémorisée est ignorée
+    private static final String URL_PAR_DEFAUT = "https://cineregal.onl/";
+    private static final String CLE_URL = "url_onl";   // nouvelle clé : l'adresse cineregal.biz mémorisée par la v1.2 est ignorée
     private static final String JOURNAL = "TeleWeb";
 
     // Largeur de mise en page imposée au site, en pixels CSS (0 = celle du site).
