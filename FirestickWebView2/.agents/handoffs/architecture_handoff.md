@@ -130,3 +130,8 @@ mobile (type ArtPlayer). Le site n'a PAS été consulté (demande de l'utilisate
   l'ancienne adresse mémorisée. Retour possible vers .onl : v1.1 (tag GitHub) ou remettre l'ancienne adresse.
 - 2026-11-28, même soir : v1.2 (.biz) « éclatée » sur la Google TV de Walid (rien ne marchait) → v1.3 remet cineregal.onl,
   clé `url_onl` pour ignorer l'adresse .biz mémorisée. Adapter .biz plus tard (tester d'abord sur le stick).
+- v1.4 (2026-11-28) : retour sur cineregal.biz (clé `url_biz2`). Navigation réparée : `imposerLargeur` modifie la balise viewport
+  au lieu de la retirer (React/Next la gère ; retirée → adresse changée mais écran figé). `tv.js` : `window.open` vers un autre site
+  renvoie une fausse fenêtre et signale le retour (focus à 1,3 s, puis focus rendu au bouton) → les 4 pubs exigées par le site
+  passent sans s'afficher. Cloudflare Turnstile qui suit échoue sur le Fire TV Stick (erreur 600010, même avec l'UA Android) :
+  non contourné ; à vérifier sur Google TV. Les sticks de la maison restent en v1.3 (.onl).

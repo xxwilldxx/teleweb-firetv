@@ -288,14 +288,35 @@
     if (cible) cible.scrollIntoView();
   }, true);
 
-  // ---- Pop-ups : bloqués sans geste de l'utilisateur, sinon même vue ------
-  var ouvrirOrigine = window.open;
+  // ---- Pop-ups : même site → même vue (avec geste) ; autre site (pub) → rien ne s'ouvre ----
+  // Pour une pub, on renvoie une fausse fenêtre au lieu de null, et on signale le « retour » sur la page
+  // 1,3 s plus tard : certains sites ne lancent le film qu'après N pubs ouvertes (cineregal.biz :
+  // « Ouvrez quelques pages pour débloquer votre vidéo », compte au retour du focus ≥ 1 s). La pub n'est jamais chargée.
+  function etiquetteHote(h) { var p = (h || '').toLowerCase().split('.'); return p.length >= 2 ? p[p.length - 2] : p[0]; }
+  function fausseFenetre() {
+    var f = { closed: false, opener: window, location: { href: 'about:blank' },
+      close: function () { f.closed = true; }, focus: function () {}, blur: function () {}, postMessage: function () {} };
+    return f;
+  }
   window.open = function (adresse) {
     var geste = navigator.userActivation ? navigator.userActivation.isActive : true;
-    if (geste && adresse) { location.href = adresse; }
-    return null;
+    var url = null;
+    try { url = new URL(adresse, location.href); } catch (x) { return null; }
+    if (etiquetteHote(url.hostname) === etiquetteHote(location.hostname)) {
+      if (geste) location.href = url.href;
+      return null;
+    }
+    var avant = document.activeElement;
+    setTimeout(function () {
+      window.dispatchEvent(new Event('focus'));
+      // Le bouton de la page a pu être désactivé pendant l'attente : on lui rend le focus de la télécommande
+      setTimeout(function () {
+        var a = document.activeElement;
+        if ((!a || a === document.body) && avant && avant !== document.body && document.contains(avant)) avant.focus();
+      }, 400);
+    }, 1300);
+    return fausseFenetre();
   };
-  void ouvrirOrigine;
 
   // ---- Focus conservé à la sortie du plein écran / retour sur la fenêtre --
   var dernierFocus = null;
