@@ -52,8 +52,8 @@ import java.util.regex.Pattern;
 public class ActivitePrincipale extends Activity {
 
     // Site chargé tant qu'aucune adresse n'a été envoyée par intent
-    private static final String URL_PAR_DEFAUT = "https://cineregal.biz/";
-    private static final String CLE_URL = "url_biz2";   // nouvelle clé : l'adresse cineregal.onl mémorisée par la v1.3 est ignorée
+    private static final String URL_PAR_DEFAUT = "https://cineregal.onl/";
+    private static final String CLE_URL = "url_onl";   // nouvelle clé : l'adresse cineregal.biz mémorisée par la v1.2 est ignorée
     private static final String JOURNAL = "TeleWeb";
 
     // Largeur de mise en page imposée au site, en pixels CSS (0 = celle du site).
@@ -284,13 +284,6 @@ public class ActivitePrincipale extends Activity {
             vueWeb.loadUrl(adresse);
         } else {
             Log.i(JOURNAL, "pop-up bloquée : " + adresse);
-            // Certains sites (cineregal.biz : « Ouvrez quelques pages pour débloquer votre vidéo ») comptent la pub
-            // quand la page reprend le focus ≥ 1 s après window.open. La pub n'est jamais affichée : on signale ce retour.
-            ui.postDelayed(new Runnable() {
-                @Override public void run() {
-                    vueWeb.evaluateJavascript("window.dispatchEvent(new Event('focus'))", null);
-                }
-            }, 1300);
         }
     }
 
@@ -416,8 +409,8 @@ public class ActivitePrincipale extends Activity {
         reglages.setUseWideViewPort(true);
         reglages.setLoadWithOverviewMode(true);
         // Pop-ups : passent par onCreateWindow, qui ne garde que celles du même site.
-        reglages.setSupportMultipleWindows(true);
         // Sans geste de l'utilisateur, elles sont refusées d'office.
+        reglages.setSupportMultipleWindows(true);
         reglages.setJavaScriptCanOpenWindowsAutomatically(false);
         // Navigateur d'ordinateur : le site sert sa version bureau et son lecteur en mode bureau
         // (en version Android, il croit être sur un téléphone : interface géante, lecteur « mobile »).
@@ -563,11 +556,7 @@ public class ActivitePrincipale extends Activity {
         vueWeb.requestFocus();
     }
 
-    /**
-     * Règle la balise viewport du site : mise en page sur LARGEUR_PAGE px, ramenée à la largeur de l'écran.
-     * On modifie la balise existante sans la retirer : React (cineregal.biz, Next.js) la gère et, si elle
-     * disparaît, ne change plus de page (adresse modifiée, écran resté sur l'ancienne page) — 2026-11-28.
-     */
+    /** Remplace la balise viewport du site : mise en page sur LARGEUR_PAGE px, ramenée à la largeur de l'écran. */
     private void imposerLargeur() {
         if (LARGEUR_PAGE <= 0) return;
         vueWeb.evaluateJavascript("(function(l){"
@@ -575,7 +564,8 @@ public class ActivitePrincipale extends Activity {
                 + "var e=(screen.width/l).toFixed(4);"
                 + "var c='width='+l+',initial-scale='+e+',minimum-scale='+e+',maximum-scale='+e;"
                 + "var m=document.querySelectorAll('meta[name=viewport]');"
-                + "if(m.length){for(var i=0;i<m.length;i++)if(m[i].content!==c)m[i].setAttribute('content',c);return;}"
+                + "if(m.length===1&&m[0].content===c)return;"
+                + "for(var i=0;i<m.length;i++)m[i].remove();"
                 + "var n=document.createElement('meta');n.name='viewport';n.content=c;t.appendChild(n);"
                 + "})(" + LARGEUR_PAGE + ")", null);
     }

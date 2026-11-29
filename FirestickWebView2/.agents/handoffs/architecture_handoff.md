@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Architecture — TéléWeb
@@ -135,3 +135,9 @@ mobile (type ArtPlayer). Le site n'a PAS été consulté (demande de l'utilisate
   renvoie une fausse fenêtre et signale le retour (focus à 1,3 s, puis focus rendu au bouton) → les 4 pubs exigées par le site
   passent sans s'afficher. Cloudflare Turnstile qui suit échoue sur le Fire TV Stick (erreur 600010, même avec l'UA Android) :
   non contourné ; à vérifier sur Google TV. Les sticks de la maison restent en v1.3 (.onl).
+- 2026-11-28 23:00 : Turnstile échoue aussi SANS aucun script de l'appli (ni tv.js/site.js ni viewport), touches réelles :
+  « Échec de la vérification ». Cloudflare refuse la WebView elle-même (Fire TV ; Walid : idem sur Google TV). Films .biz non lisibles dans l'appli.
+- 2026-11-29 : essai « cadres about:/data:/blob: autorisés dans shouldOverrideUrlLoading » (APK de test tv/biz.apk) : Turnstile
+  échoue toujours sur Google TV. **v1.5 = retour au code de la v1.3 (cineregal.onl)**, versionCode 26112914 (au-dessus des
+  essais .biz, sinon Android refuse l'installation). Le travail .biz (viewport modifiée, fausse fenêtre pour les pubs) reste dans
+  le commit fc2452d (v1.4) si on y revient. Piste non essayée : UA d'origine + cadres about: ensemble.

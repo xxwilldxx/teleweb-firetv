@@ -72,8 +72,8 @@ async function pagePrincipale() {
 // Même remplacement de la balise viewport que imposerLargeur() dans ActivitePrincipale.java
 const VIEWPORT = `(function(l){var t=document.head||document.documentElement;if(!t)return;
 var e=(screen.width/l).toFixed(4);var c='width='+l+',initial-scale='+e+',minimum-scale='+e+',maximum-scale='+e;
-var m=document.querySelectorAll('meta[name=viewport]');if(m.length){for(var i=0;i<m.length;i++)if(m[i].content!==c)m[i].setAttribute('content',c);return;}
-var n=document.createElement('meta');n.name='viewport';n.content=c;t.appendChild(n);
+var m=document.querySelectorAll('meta[name=viewport]');if(m.length===1&&m[0].content===c)return;
+for(var i=0;i<m.length;i++)m[i].remove();var n=document.createElement('meta');n.name='viewport';n.content=c;t.appendChild(n);
 })(${LARGEUR})`;
 
 function scriptInjecte() {
